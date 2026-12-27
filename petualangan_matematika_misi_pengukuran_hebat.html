@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petualangan Matematika: Misi Pengukuran Hebat!</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js untuk Animasi Kartun 3D -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Canvas Confetti untuk Efek Selebrasi -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts: Fredoka & Nunito -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon Game -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #f472b6 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        h1, h2, h3, .font-game {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Custom 3D Game Buttons */
+        .btn-game {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22);
+        }
+        .btn-game:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.05);
+        }
+        .btn-game:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22);
+        }
+        /* Tangga Konversi Styling */
+        .stair-step {
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        .stair-step:hover {
+            transform: scale(1.05);
+        }
+        /* Drag & Drop Styles */
+        .draggable-item {
+            cursor: grab;
+            transition: transform 0.2s, box-shadow 0.2s;
+            touch-action: none;
+        }
+        .draggable-item:active {
+            cursor: grabbing;
+            transform: scale(1.08);
+        }
+        .drop-zone {
+            transition: all 0.25s ease;
+        }
+        .drop-zone.drag-over {
+            background-color: #fef08a;
+            border-color: #eab308;
+            transform: scale(1.03);
+        }
+        /* Floating Animation */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        /* Canvas 3D Container */
+        #canvas-3d-container {
+            width: 100%;
+            height: 220px;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            position: relative;
+            background: radial-gradient(circle at center, #e0f2fe 0%, #bae6fd 100%);
+            box-shadow: inset 0 4px 12px rgba(0,0,0,0.08);
+        }
+        @media (min-width: 768px) {
+            #canvas-3d-container {
+                height: 260px;
+            }
+        }
+        /* Sertifikat Border */
+        .certificate-border {
+            border: 12px double #eab308;
+            background: radial-gradient(circle, #fffbeb 0%, #fef3c7 100%);
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col justify-between">
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="w-full bg-white/90 backdrop-blur-md shadow-md sticky top-0 z-40 px-4 py-2.5">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <div class="w-10 h-10 rounded-xl bg-amber-400 flex items-center justify-center text-white text-xl shadow-sm">
+                    <i class="fas fa-ruler-combined"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-indigo-700 leading-tight">PETUALANGAN MATEMATIKA</h1>
+                    <p class="text-xs font-bold text-amber-600">Karya Guru: Rini Andriani • Kelas VI SD</p>
+                </div>
+            </div>
+
+            <!-- HUD Info Saat Bermain -->
+            <div id="game-hud" class="hidden flex items-center gap-2 sm:gap-4 bg-indigo-50 px-3 py-1.5 rounded-2xl border-2 border-indigo-200">
+                <div class="flex items-center gap-1 text-rose-500 font-bold text-sm sm:text-base" title="Nyawa">
+                    <span id="hud-lives">❤️❤️❤️</span>
+                </div>
+                <div class="h-4 w-0.5 bg-indigo-200"></div>
+                <div class="flex items-center gap-1 text-amber-600 font-bold text-sm sm:text-base" title="Skor">
+                    <i class="fas fa-star text-amber-400"></i>
+                    <span id="hud-score">0</span>
+                </div>
+                <div class="h-4 w-0.5 bg-indigo-200 hidden sm:block"></div>
+                <div class="hidden sm:flex items-center gap-1 text-emerald-600 font-bold text-sm" title="Streak">
+                    <i class="fas fa-fire text-orange-500"></i>
+                    <span id="hud-streak">0</span>x
+                </div>
+                <div class="h-4 w-0.5 bg-indigo-200"></div>
+                <div class="flex items-center gap-1 text-indigo-700 font-bold text-xs sm:text-sm" title="Waktu">
+                    <i class="fas fa-clock"></i>
+                    <span id="hud-timer">00:00</span>
+                </div>
+            </div>
+
+            <!-- Kontrol Suara & Navigasi Cepat -->
+            <div class="flex items-center gap-2">
+                <button onclick="openModal('modal-materi')" class="btn-game bg-emerald-500 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5" title="Tangga Satuan">
+                    <i class="fas fa-stairs"></i> <span class="hidden md:inline">Tangga Satuan</span>
+                </button>
+                <button onclick="openModal('modal-leaderboard')" class="btn-game bg-amber-500 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5" title="Papan Peringkat">
+                    <i class="fas fa-trophy"></i> <span class="hidden md:inline">Peringkat</span>
+                </button>
+                <button id="btn-sound-toggle" onclick="toggleSound()" class="btn-game bg-indigo-600 text-white w-10 h-10 rounded-xl flex items-center justify-center text-base" title="Suara Aktif/Nonaktif">
+                    <i id="sound-icon" class="fas fa-volume-up"></i>
+                </button>
+                <button id="btn-home-nav" onclick="confirmReturnHome()" class="hidden btn-game bg-slate-600 text-white w-10 h-10 rounded-xl flex items-center justify-center text-base" title="Menu Utama">
+                    <i class="fas fa-home"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 flex flex-col justify-center">
+
+        <!-- ========================================== -->
+        <!-- 1. HALAMAN PEMBUKA (LANDING & IDENTITAS)   -->
+        <!-- ========================================== -->
+        <section id="screen-home" class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-6 sm:p-8 border-4 border-white">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <!-- Kolom Kiri: Karakter 3D Interaktif -->
+                <div class="lg:col-span-5 flex flex-col items-center">
+                    <div id="canvas-3d-container" class="border-4 border-sky-300">
+                        <div class="absolute top-2 left-3 bg-white/80 backdrop-blur px-2.5 py-1 rounded-full text-xs font-bold text-sky-700 pointer-events-none">
+                            <i class="fas fa-cube mr-1"></i> Geser untuk putar karakter 3D
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-center gap-3 bg-amber-50 border-2 border-amber-200 px-4 py-2 rounded-2xl">
+                        <i class="fas fa-chalkboard-teacher text-amber-600 text-xl"></i>
+                        <div class="text-xs sm:text-sm">
+                            <p class="font-bold text-slate-700">Disusun oleh: <span class="text-indigo-700">Ibu Rini Andriani</span></p>
+                            <p class="text-slate-500">Matematika Kelas VI SD • Satuan Berat & Panjang</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Judul & Form Identitas -->
+                <div class="lg:col-span-7 text-center lg:text-left">
+                    <span class="inline-block bg-amber-100 text-amber-800 font-bold text-xs sm:text-sm px-3 py-1 rounded-full mb-2 border border-amber-300">
+                        🎮 GAME EDUKASI INTERAKTIF KELAS VI SD
+                    </span>
+                    <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold text-indigo-800 leading-tight mb-3">
+                        PETUALANGAN MATEMATIKA: <span class="text-amber-500 block sm:inline">MISI PENGUKURAN HEBAT!</span>
+                    </h2>
+                    <p class="text-slate-600 text-sm sm:text-base mb-5">
+                        Ayo jelajahi Desa Satuan Berat, Kota Satuan Panjang, Pasar Pengukuran, dan taklukkan Tantangan Master Pengukuran!
+                    </p>
+
+                    <!-- Area Status Identitas Siswa -->
+                    <div id="identity-summary-box" class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4 mb-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div id="avatar-badge" class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-2xl shadow">
+                                👦
+                            </div>
+                            <div class="text-left">
+                                <p class="text-xs font-bold text-sky-600 uppercase">Identitas Petualang</p>
+                                <p id="display-student-name" class="text-lg font-bold text-slate-800">Belum Diisi</p>
+                                <p id="display-student-gender" class="text-xs text-slate-500">Klik tombol di samping untuk mengisi</p>
+                            </div>
+                        </div>
+                        <button onclick="openModal('modal-identitas')" class="btn-game bg-sky-500 hover:bg-sky-600 text-white font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2 whitespace-nowrap">
+                            <i class="fas fa-user-edit"></i> ISI IDENTITAS SISWA
+                        </button>
+                    </div>
+
+                    <!-- Tombol Aksi Utama -->
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <button onclick="startAdventure()" class="btn-game flex-1 bg-gradient-to-r from-emerald-500 to-green-600 text-white font-game text-lg sm:text-xl py-4 px-6 rounded-2xl flex items-center justify-center gap-3 shadow-lg">
+                            <i class="fas fa-play-circle text-2xl"></i> MULAI PETUALANGAN
+                        </button>
+                        <button onclick="openModal('modal-petunjuk')" class="btn-game bg-amber-400 hover:bg-amber-500 text-amber-950 font-game text-base sm:text-lg py-4 px-5 rounded-2xl flex items-center justify-center gap-2">
+                            <i class="fas fa-book-open"></i> PETUNJUK
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 2. PETA PETUALANGAN (PILIH LEVEL)          -->
+        <!-- ========================================== -->
+        <section id="screen-map" class="hidden bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-6 sm:p-8 border-4 border-white">
+            <div class="text-center mb-6">
+                <span class="bg-indigo-100 text-indigo-700 font-bold text-xs px-3 py-1 rounded-full">PETA MISI PENGUKURAN</span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-indigo-900 mt-1">Pilih Wilayah Petualanganmu, <span id="map-player-name" class="text-amber-600">Petualang</span>!</h2>
+                <p class="text-slate-600 text-sm">Selesaikan ke-4 misi untuk mendapatkan Sertifikat Master Pengukuran dari Ibu Rini Andriani!</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                <!-- LEVEL 1 -->
+                <div onclick="selectLevel(1)" class="cursor-pointer group bg-gradient-to-br from-amber-50 to-orange-100 border-4 border-amber-300 hover:border-amber-500 rounded-3xl p-5 transition-all hover:-translate-y-1 shadow-md relative overflow-hidden">
+                    <div class="flex items-start justify-between">
+                        <div class="w-14 h-14 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-2xl shadow-md group-hover:scale-110 transition-transform">
+                            <i class="fas fa-balance-scale"></i>
+                        </div>
+                        <span id="badge-lvl-1" class="bg-white text-amber-700 font-bold text-xs px-3 py-1 rounded-full border border-amber-300">Level 1 • 6 Soal</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-amber-900 mt-3">LEVEL 1: DESA SATUAN BERAT</h3>
+                    <p class="text-xs sm:text-sm text-amber-800/80 mt-1">Konversi Ton, Kuintal, kg, hg, dag, g, dg, cg, mg & tantangan timbangan buah!</p>
+                    <div class="mt-4 flex items-center justify-between text-xs font-bold text-amber-700">
+                        <span><i class="fas fa-layer-group mr-1"></i> Pilihan Ganda & Drag-Drop</span>
+                        <span class="group-hover:translate-x-1 transition-transform">Mainkan <i class="fas fa-arrow-right"></i></span>
+                    </div>
+                </div>
+
+                <!-- LEVEL 2 -->
+                <div onclick="selectLevel(2)" class="cursor-pointer group bg-gradient-to-br from-sky-50 to-blue-100 border-4 border-sky-300 hover:border-sky-500 rounded-3xl p-5 transition-all hover:-translate-y-1 shadow-md relative overflow-hidden">
+                    <div class="flex items-start justify-between">
+                        <div class="w-14 h-14 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-2xl shadow-md group-hover:scale-110 transition-transform">
+                            <i class="fas fa-ruler-horizontal"></i>
+                        </div>
+                        <span id="badge-lvl-2" class="bg-white text-sky-700 font-bold text-xs px-3 py-1 rounded-full border border-sky-300">Level 2 • 6 Soal</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-sky-900 mt-3">LEVEL 2: KOTA SATUAN PANJANG</h3>
+                    <p class="text-xs sm:text-sm text-sky-800/80 mt-1">Jelajahi jalanan kota dengan km, hm, dam, m, dm, cm, mm & ukur benda sekitar!</p>
+                    <div class="mt-4 flex items-center justify-between text-xs font-bold text-sky-700">
+                        <span><i class="fas fa-layer-group mr-1"></i> Pilihan Ganda & Drag-Drop</span>
+                        <span class="group-hover:translate-x-1 transition-transform">Mainkan <i class="fas fa-arrow-right"></i></span>
+                    </div>
+                </div>
+
+                <!-- LEVEL 3 -->
+                <div onclick="selectLevel(3)" class="cursor-pointer group bg-gradient-to-br from-emerald-50 to-teal-100 border-4 border-emerald-300 hover:border-emerald-500 rounded-3xl p-5 transition-all hover:-translate-y-1 shadow-md relative overflow-hidden">
+                    <div class="flex items-start justify-between">
+                        <div class="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-2xl shadow-md group-hover:scale-110 transition-transform">
+                            <i class="fas fa-store"></i>
+                        </div>
+                        <span id="badge-lvl-3" class="bg-white text-emerald-700 font-bold text-xs px-3 py-1 rounded-full border border-emerald-300">Level 3 • 6 Soal</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-emerald-900 mt-3">LEVEL 3: PASAR PENGUKURAN</h3>
+                    <p class="text-xs sm:text-sm text-emerald-800/80 mt-1">Simulasi belanja di pasar tradisional! Hitung berat belanjaan ibu dan panjang kain.</p>
+                    <div class="mt-4 flex items-center justify-between text-xs font-bold text-emerald-700">
+                        <span><i class="fas fa-shopping-basket mr-1"></i> Soal Cerita & Keranjang Belanja</span>
+                        <span class="group-hover:translate-x-1 transition-transform">Mainkan <i class="fas fa-arrow-right"></i></span>
+                    </div>
+                </div>
+
+                <!-- LEVEL 4 -->
+                <div onclick="selectLevel(4)" class="cursor-pointer group bg-gradient-to-br from-purple-50 to-fuchsia-100 border-4 border-purple-300 hover:border-purple-500 rounded-3xl p-5 transition-all hover:-translate-y-1 shadow-md relative overflow-hidden">
+                    <div class="flex items-start justify-between">
+                        <div class="w-14 h-14 rounded-2xl bg-purple-600 text-white flex items-center justify-center text-2xl shadow-md group-hover:scale-110 transition-transform">
+                            <i class="fas fa-crown"></i>
+                        </div>
+                        <span id="badge-lvl-4" class="bg-white text-purple-700 font-bold text-xs px-3 py-1 rounded-full border border-purple-300">Level 4 • 6 Soal</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-purple-900 mt-3">LEVEL 4: MASTER PENGUKURAN (HOTS)</h3>
+                    <p class="text-xs sm:text-sm text-purple-800/80 mt-1">Tantangan puncak soal cerita HOTS gabungan satuan berat dan satuan panjang!</p>
+                    <div class="mt-4 flex items-center justify-between text-xs font-bold text-purple-700">
+                        <span><i class="fas fa-brain mr-1"></i> Tantangan Akhir</span>
+                        <span class="group-hover:translate-x-1 transition-transform">Mainkan <i class="fas fa-arrow-right"></i></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Lihat Hasil Akhir jika sudah menyelesaikan minimal 1 level -->
+            <div class="mt-6 flex flex-wrap justify-center gap-3">
+                <button onclick="showFinalReport()" class="btn-game bg-indigo-600 text-white font-bold px-6 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-2">
+                    <i class="fas fa-award"></i> LIHAT RAPOR & SERTIFIKAT SAYA
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. ARENA BERMAIN (SOAL & INTERAKSI)        -->
+        <!-- ========================================== -->
+        <section id="screen-play" class="hidden bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-5 sm:p-8 border-4 border-white">
+            <!-- Header Level & Progress -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-slate-100">
+                <div>
+                    <span id="play-level-badge" class="bg-amber-100 text-amber-800 font-bold text-xs px-3 py-1 rounded-full">LEVEL 1</span>
+                    <h2 id="play-level-title" class="text-lg sm:text-2xl font-bold text-indigo-900 mt-1">Desa Satuan Berat</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openModal('modal-simulasi-3d')" class="btn-game bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5" title="Lab Ukur 3D Interaktif">
+                        <i class="fas fa-cube"></i> Lab Ukur 3D
+                    </button>
+                    <button onclick="backToMap()" class="btn-game bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold">
+                        <i class="fas fa-map"></i> Peta
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progress Bar Soal -->
+            <div class="w-full bg-slate-200 h-3 rounded-full overflow-hidden mb-5">
+                <div id="question-progress-bar" class="bg-gradient-to-r from-emerald-400 to-teal-500 h-full transition-all duration-300" style="width: 16%"></div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Kolom Kiri: Visual Karakter Reaktif & Tangga Bantu -->
+                <div class="lg:col-span-4 flex flex-col gap-3">
+                    <div class="bg-gradient-to-b from-sky-100 to-indigo-100 rounded-2xl p-4 text-center border-2 border-sky-200 relative">
+                        <div id="reaction-emoji" class="text-6xl sm:text-7xl animate-float my-2">🧭</div>
+                        <p id="reaction-speech" class="text-xs sm:text-sm font-bold text-indigo-800 bg-white/80 rounded-xl p-2.5 shadow-sm">
+                            "Ayo teliti satuannya! Turun 1 tangga dikali 10, naik 1 tangga dibagi 10."
+                        </p>
+                    </div>
+
+                    <!-- Kartu Akses Cepat Lab Simulasi 3D -->
+                    <div onclick="openModal('modal-simulasi-3d')" class="cursor-pointer bg-gradient-to-r from-purple-500 to-indigo-600 text-white rounded-2xl p-3.5 shadow-md hover:brightness-105 transition-all flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-extrabold uppercase tracking-wider text-purple-200">Praktik Langsung</p>
+                            <p class="font-bold text-sm">Buka Simulasi Ukur 3D</p>
+                        </div>
+                        <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center text-xl">
+                            <i class="fas fa-cubes"></i>
+                        </div>
+                    </div>
+
+                    <!-- Mini Tangga Konversi Referensi Cepat -->
+                    <div class="bg-amber-50 rounded-2xl p-3 border-2 border-amber-200 text-xs">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <span class="font-bold text-amber-900"><i class="fas fa-stairs mr-1"></i> Tangga Bantu</span>
+                            <button onclick="openModal('modal-materi')" class="text-indigo-600 underline font-bold">Perbesar</button>
+                        </div>
+                        <div id="mini-ladder-content" class="font-mono text-[11px] bg-white p-2 rounded-xl border border-amber-200 text-slate-700 leading-relaxed">
+                            <!-- Diisi dinamis oleh JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Kartu Soal & Area Jawaban (Pilihan Ganda / Drag & Drop) -->
+                <div class="lg:col-span-8 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span id="question-number-label" class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">SOAL 1 DARI 6</span>
+                            <span id="question-type-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700">Pilihan Ganda</span>
+                        </div>
+
+                        <!-- Teks Soal -->
+                        <div class="bg-indigo-50/80 border-2 border-indigo-200 rounded-2xl p-4 sm:p-5 mb-4">
+                            <div class="flex items-start gap-3">
+                                <div id="question-icon" class="text-3xl sm:text-4xl bg-white p-2.5 rounded-2xl shadow-sm">⚖️</div>
+                                <p id="question-text" class="text-base sm:text-xl font-bold text-slate-800 leading-relaxed">
+                                    Memuat soal...
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- AREA INTERAKSI 1: PILIHAN GANDA -->
+                        <div id="mc-options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Tombol pilihan A, B, C, D dirender oleh JS -->
+                        </div>
+
+                        <!-- AREA INTERAKSI 2: DRAG AND DROP -->
+                        <div id="dnd-container" class="hidden space-y-4">
+                            <p class="text-xs sm:text-sm font-bold text-amber-700 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200">
+                                <i class="fas fa-hand-pointer mr-1"></i> Seret (Drag) atau ketuk kartu jawaban di bawah lalu letakkan ke kotak target yang sesuai!
+                            </p>
+                            <!-- Drop Zone -->
+                            <div id="dnd-dropzone" class="drop-zone min-h-[90px] border-4 border-dashed border-indigo-400 bg-indigo-50/50 rounded-2xl p-4 flex flex-col items-center justify-center text-center">
+                                <span id="dnd-drop-label" class="text-sm font-bold text-indigo-500">Lepaskan Jawabanmu di Sini</span>
+                                <div id="dnd-dropped-slot" class="mt-2"></div>
+                            </div>
+                            <!-- Draggable Items -->
+                            <div id="dnd-items-pool" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                <!-- Kartu drag dirender oleh JS -->
+                            </div>
+                            <div class="text-right">
+                                <button id="btn-submit-dnd" onclick="checkDndAnswer()" disabled class="btn-game bg-emerald-500 disabled:opacity-40 text-white font-bold px-6 py-3 rounded-xl text-sm sm:text-base">
+                                    <i class="fas fa-check-circle mr-1"></i> Periksa Jawaban
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KOTAK UMPAN BALIK & PEMBAHASAN -->
+                    <div id="feedback-box" class="hidden mt-5 rounded-2xl p-4 sm:p-5 border-2 transition-all">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                            <h4 id="feedback-title" class="text-lg sm:text-xl font-bold flex items-center gap-2">
+                                🌟 Hebat! Jawabanmu benar!
+                            </h4>
+                            <button onclick="speakExplanation()" class="btn-game bg-indigo-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 self-start">
+                                <i class="fas fa-volume-up"></i> Suara Pembahasan
+                            </button>
+                        </div>
+                        <div class="bg-white/90 rounded-xl p-3 text-xs sm:text-sm text-slate-700 border border-slate-200">
+                            <p class="font-bold text-indigo-800 mb-1"><i class="fas fa-lightbulb text-amber-500 mr-1"></i> Pembahasan & Cara Menghitung:</p>
+                            <p id="feedback-explanation" class="leading-relaxed"></p>
+                        </div>
+                        <div class="mt-4 text-right">
+                            <button id="btn-next-question" onclick="nextQuestion()" class="btn-game bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl text-sm sm:text-base">
+                                Soal Berikutnya <i class="fas fa-arrow-right ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 4. PAPAN SKOR & SERTIFIKAT DIGITAL         -->
+        <!-- ========================================== -->
+        <section id="screen-result" class="hidden bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-6 sm:p-8 border-4 border-white">
+            <div class="text-center mb-6">
+                <span class="bg-amber-100 text-amber-800 font-bold text-xs px-3 py-1 rounded-full">HASIL MISI PENGUKURAN</span>
+                <h2 class="text-2xl sm:text-4xl font-bold text-indigo-900 mt-1">LAPORAN PENCAPAIAN SISWA</h2>
+            </div>
+
+            <!-- Statistik Ringkas -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
+                <div class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3 text-center">
+                    <p class="text-xs font-bold text-indigo-500">TOTAL NILAI</p>
+                    <p id="res-score" class="text-2xl sm:text-3xl font-extrabold text-indigo-800">0</p>
+                </div>
+                <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3 text-center">
+                    <p class="text-xs font-bold text-emerald-600">BENAR / SALAH</p>
+                    <p class="text-xl sm:text-2xl font-extrabold text-emerald-800"><span id="res-correct">0</span> / <span id="res-wrong" class="text-rose-600">0</span></p>
+                </div>
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3 text-center">
+                    <p class="text-xs font-bold text-amber-600">PERSENTASE</p>
+                    <p id="res-percent" class="text-2xl sm:text-3xl font-extrabold text-amber-700">0%</p>
+                </div>
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3 text-center">
+                    <p class="text-xs font-bold text-sky-600">WAKTU</p>
+                    <p id="res-time" class="text-xl sm:text-2xl font-extrabold text-sky-800">00:00</p>
+                </div>
+            </div>
+
+            <!-- SERTIFIKAT DIGITAL -->
+            <div id="digital-certificate" class="certificate-border rounded-3xl p-6 sm:p-8 text-center shadow-xl mb-6 relative overflow-hidden">
+                <div class="text-amber-500 text-3xl sm:text-4xl mb-2">
+                    <i class="fas fa-award"></i>
+                </div>
+                <p class="text-xs sm:text-sm font-extrabold tracking-widest text-amber-700 uppercase">SERTIFIKAT PENGHARGAAN PETUALANG MATEMATIKA</p>
+                <h3 class="text-xl sm:text-2xl font-bold text-slate-800 mt-1">Diberikan Kepada:</h3>
+                <p id="cert-name" class="text-2xl sm:text-4xl font-game font-bold text-indigo-800 my-2 underline decoration-amber-400 decoration-4">
+                    Nama Siswa
+                </p>
+                <p class="text-xs sm:text-sm text-slate-700 max-w-xl mx-auto">
+                    Telah berhasil menyelesaikan misi pembelajaran Matematika Kelas VI SD materi <strong>Satuan Berat dan Satuan Panjang</strong> dengan predikat:
+                </p>
+                <div class="my-3 inline-block bg-gradient-to-r from-amber-500 to-orange-500 text-white font-game text-lg sm:text-2xl px-6 py-2 rounded-2xl shadow">
+                    <span id="cert-predicate">MASTER PENGUKURAN!</span>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-amber-300/60 text-xs sm:text-sm">
+                    <div class="text-left">
+                        <p class="text-slate-500">Level Selesai: <strong id="cert-levels" class="text-slate-800">0/4 Level</strong></p>
+                        <p class="text-slate-500">Skor Akhir: <strong id="cert-final-score" class="text-indigo-700">0 Poin</strong></p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-slate-500">Guru Kelas VI SD,</p>
+                        <p class="font-bold text-indigo-900 text-sm sm:text-base mt-2">Rini Andriani</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Akhir -->
+            <div class="flex flex-wrap justify-center gap-3">
+                <button onclick="resetAndReplay()" class="btn-game bg-emerald-500 text-white font-bold px-6 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-2">
+                    <i class="fas fa-redo"></i> ULANGI PERMAINAN
+                </button>
+                <button onclick="backToMap()" class="btn-game bg-amber-500 text-white font-bold px-6 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-2">
+                    <i class="fas fa-map-marked-alt"></i> PILIH LEVEL LAIN
+                </button>
+                <button onclick="goHome()" class="btn-game bg-indigo-600 text-white font-bold px-6 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-2">
+                    <i class="fas fa-home"></i> MENU UTAMA
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="text-center text-white/90 text-xs py-3 px-4">
+        <p>© 2026 Petualangan Matematika: Misi Pengukuran Hebat! • Dikembangkan oleh <strong>Rini Andriani</strong> untuk Siswa Kelas VI SD.</p>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- MODALS (IDENTITAS, PETUNJUK, MATERI, RANK) -->
+    <!-- ========================================== -->
+
+    <!-- MODAL 1: ISI IDENTITAS SISWA -->
+    <div id="modal-identitas" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-sky-300 animate-float" style="animation: none;">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-indigo-900"><i class="fas fa-id-card text-sky-500 mr-2"></i>Identitas Petualang</h3>
+                <button onclick="closeModal('modal-identitas')" class="text-slate-400 hover:text-slate-700 text-xl"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Nama Lengkap Siswa:</label>
+                    <input type="text" id="input-student-name" placeholder="Contoh: Budi Santoso" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none font-bold text-slate-800">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Pilih Karakter Petualang:</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" id="btn-gender-boy" onclick="selectGender('boy')" class="p-3 rounded-2xl border-4 border-indigo-500 bg-indigo-50 flex flex-col items-center gap-1 transition-all">
+                            <span class="text-4xl">👦</span>
+                            <span class="font-bold text-sm text-indigo-900">Petualang Laki-laki</span>
+                        </button>
+                        <button type="button" id="btn-gender-girl" onclick="selectGender('girl')" class="p-3 rounded-2xl border-4 border-slate-200 bg-white flex flex-col items-center gap-1 transition-all">
+                            <span class="text-4xl">👧</span>
+                            <span class="font-bold text-sm text-slate-700">Petualang Perempuan</span>
+                        </button>
+                    </div>
+                </div>
+                <p id="identitas-error" class="hidden text-xs font-bold text-rose-600 bg-rose-50 p-2 rounded-lg">
+                    <i class="fas fa-exclamation-circle mr-1"></i> Silakan tuliskan namamu terlebih dahulu ya!
+                </p>
+                <button onclick="saveIdentity()" class="btn-game w-full bg-indigo-600 text-white font-bold py-3.5 rounded-2xl text-base">
+                    <i class="fas fa-check mr-1"></i> SIMPAN & SAPA SAYA!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: PETUNJUK PERMAINAN -->
+    <div id="modal-petunjuk" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-4 border-amber-300 max-h-[85vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-amber-700"><i class="fas fa-book-open mr-2"></i>Petunjuk Permainan</h3>
+                <button onclick="closeModal('modal-petunjuk')" class="text-slate-400 hover:text-slate-700 text-xl"><i class="fas fa-times"></i></button>
+            </div>
+            <ul class="space-y-3 text-sm text-slate-700">
+                <li class="flex items-start gap-2.5 bg-amber-50 p-3 rounded-xl">
+                    <span class="font-bold text-amber-600">1.</span>
+                    <span>Klik tombol <strong>Isi Identitas Siswa</strong> untuk memasukkan namamu dan memilih karakter petualang.</span>
+                </li>
+                <li class="flex items-start gap-2.5 bg-sky-50 p-3 rounded-xl">
+                    <span class="font-bold text-sky-600">2.</span>
+                    <span>Jelajahi <strong>4 Level Petualangan</strong>: Desa Satuan Berat, Kota Satuan Panjang, Pasar Pengukuran, dan Tantangan Master Pengukuran.</span>
+                </li>
+                <li class="flex items-start gap-2.5 bg-emerald-50 p-3 rounded-xl">
+                    <span class="font-bold text-emerald-600">3.</span>
+                    <span>Jawab soal dengan cara <strong>mengeklik pilihan jawaban</strong> atau <strong>menyeret (Drag & Drop)</strong> kartu jawaban ke kotak target.</span>
+                </li>
+                <li class="flex items-start gap-2.5 bg-purple-50 p-3 rounded-xl">
+                    <span class="font-bold text-purple-600">4.</span>
+                    <span>Setiap jawaban benar bernilai <strong>10 poin</strong> + bonus beruntun! Kamu memiliki <strong>3 nyawa (❤️)</strong> di setiap level.</span>
+                </li>
+                <li class="flex items-start gap-2.5 bg-rose-50 p-3 rounded-xl">
+                    <span class="font-bold text-rose-600">5.</span>
+                    <span>Dengarkan penjelasan suara pada setiap pembahasan agar kamu semakin mahir berhitung!</span>
+                </li>
+            </ul>
+            <button onclick="closeModal('modal-petunjuk')" class="btn-game w-full mt-5 bg-amber-500 text-white font-bold py-3 rounded-2xl">
+                SAYA MENGERTI!
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 3: MATERI RINGKAS & TANGGA SATUAN -->
+    <div id="modal-materi" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border-4 border-emerald-400 max-h-[88vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-emerald-800"><i class="fas fa-stairs mr-2"></i>Tangga Konversi Satuan</h3>
+                <button onclick="closeModal('modal-materi')" class="text-slate-400 hover:text-slate-700 text-xl"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+                <!-- Tangga Berat -->
+                <div class="bg-amber-50 p-4 rounded-2xl border-2 border-amber-200">
+                    <h4 class="font-bold text-amber-900 text-base mb-2">⚖️ Tangga Satuan Berat</h4>
+                    <div class="bg-white p-3 rounded-xl border border-amber-200 space-y-1 font-bold text-slate-700">
+                        <div class="text-indigo-700">• 1 Ton = 1.000 kg</div>
+                        <div class="text-indigo-700">• 1 Kuintal = 100 kg</div>
+                        <div class="text-indigo-700 mb-2">• 1 Ton = 10 Kuintal</div>
+                        <div class="pl-0 text-amber-700">kg (Kilogram)</div>
+                        <div class="pl-3 text-amber-700">↳ hg / ons (Hektogram)</div>
+                        <div class="pl-6 text-amber-700">↳ dag (Dekagram)</div>
+                        <div class="pl-9 text-amber-700">↳ g (Gram)</div>
+                        <div class="pl-12 text-amber-700">↳ dg (Desigram)</div>
+                        <div class="pl-14 text-amber-700">↳ cg (Sentigram)</div>
+                        <div class="pl-16 text-amber-700">↳ mg (Miligram)</div>
+                    </div>
+                    <p class="mt-2 text-xs text-amber-800 font-bold">Turun 1 tangga = × 10 | Naik 1 tangga = ÷ 10</p>
+                </div>
+
+                <!-- Tangga Panjang -->
+                <div class="bg-sky-50 p-4 rounded-2xl border-2 border-sky-200">
+                    <h4 class="font-bold text-sky-900 text-base mb-2">📏 Tangga Satuan Panjang</h4>
+                    <div class="bg-white p-3 rounded-xl border border-sky-200 space-y-1.5 font-bold text-slate-700">
+                        <div class="pl-0 text-sky-700">km (Kilometer)</div>
+                        <div class="pl-3 text-sky-700">↳ hm (Hektometer)</div>
+                        <div class="pl-6 text-sky-700">↳ dam (Dekameter)</div>
+                        <div class="pl-9 text-sky-700">↳ m (Meter)</div>
+                        <div class="pl-12 text-sky-700">↳ dm (Desimeter)</div>
+                        <div class="pl-14 text-sky-700">↳ cm (Sentimeter)</div>
+                        <div class="pl-16 text-sky-700">↳ mm (Milimeter)</div>
+                    </div>
+                    <p class="mt-2 text-xs text-sky-800 font-bold">Turun 1 tangga = × 10 | Naik 1 tangga = ÷ 10</p>
+                </div>
+            </div>
+            <button onclick="closeModal('modal-materi')" class="btn-game w-full mt-5 bg-emerald-600 text-white font-bold py-3 rounded-2xl">
+                TUTUP MATERI
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 4: PAPAN PERINGKAT -->
+    <div id="modal-leaderboard" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-amber-400">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-amber-700"><i class="fas fa-trophy text-amber-500 mr-2"></i>Papan Peringkat Kelas VI</h3>
+                <button onclick="closeModal('modal-leaderboard')" class="text-slate-400 hover:text-slate-700 text-xl"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="leaderboard-list" class="space-y-2 max-h-72 overflow-y-auto">
+                <!-- Diisi oleh JS -->
+            </div>
+            <button onclick="closeModal('modal-leaderboard')" class="btn-game w-full mt-4 bg-indigo-600 text-white font-bold py-3 rounded-2xl">
+                TUTUP
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 5: PERMAINAN SIMULASI 3D PENGUKURAN BERAT & PANJANG -->
+    <div id="modal-simulasi-3d" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border-4 border-purple-400 max-h-[92vh] overflow-y-auto">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                <div>
+                    <span class="bg-purple-100 text-purple-800 font-bold text-xs px-2.5 py-0.5 rounded-full">MINI GAME 3D INTERAKTIF</span>
+                    <h3 class="text-xl font-bold text-indigo-900 mt-0.5"><i class="fas fa-cube text-purple-600 mr-1.5"></i>Lab Pengukuran 3D</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="tab-sim-berat" onclick="switchSim3DMode('berat')" class="btn-game bg-amber-500 text-white px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold">
+                        ⚖️ Timbangan Berat 3D
+                    </button>
+                    <button id="tab-sim-panjang" onclick="switchSim3DMode('panjang')" class="btn-game bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold">
+                        📏 Penggaris Panjang 3D
+                    </button>
+                    <button onclick="closeModal('modal-simulasi-3d')" class="text-slate-400 hover:text-slate-700 text-2xl ml-1"><i class="fas fa-times"></i></button>
+                </div>
+            </div>
+
+            <!-- Misi Mini Game 3D -->
+            <div class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3 mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <p class="text-xs font-extrabold text-indigo-600 uppercase">Tantangan Praktik 3D (+15 Poin):</p>
+                    <p id="sim3d-mission-text" class="text-sm sm:text-base font-bold text-slate-800">Seimbangkan timbangan 3D agar sesuai target!</p>
+                </div>
+                <button onclick="generateSim3DMission()" class="btn-game bg-sky-500 text-white text-xs font-bold px-3 py-2 rounded-xl whitespace-nowrap self-start sm:self-center">
+                    <i class="fas fa-sync-alt mr-1"></i> Misi Baru
+                </button>
+            </div>
+
+            <!-- Viewport Canvas 3D Simulasi -->
+            <div id="sim3d-canvas-wrapper" class="w-full h-60 sm:h-72 rounded-2xl overflow-hidden border-4 border-purple-200 relative bg-gradient-to-b from-sky-100 to-indigo-100">
+                <div class="absolute top-2 left-3 bg-white/85 backdrop-blur px-2.5 py-1 rounded-full text-xs font-bold text-indigo-800 pointer-events-none">
+                    <i class="fas fa-hand-pointer mr-1"></i> Geser layar 3D untuk memutar sudut pandang
+                </div>
+                <div id="sim3d-readout" class="absolute bottom-2 right-3 bg-slate-900/80 text-amber-300 font-mono font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm">
+                    Terukur: 0 gram
+                </div>
+            </div>
+
+            <!-- Panel Kontrol Interaktif 3D -->
+            <div class="mt-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <!-- Kontrol Mode Berat -->
+                <div id="controls-sim-berat" class="space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs sm:text-sm font-bold text-slate-700">Tambah / Kurangi Anak Timbangan di Piringan Kanan:</span>
+                        <button onclick="resetSim3DValues()" class="text-xs font-bold text-rose-600 hover:underline"><i class="fas fa-trash-alt mr-1"></i>Kosongkan Piringan</button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <button onclick="addSimWeight(1000)" class="btn-game bg-amber-500 text-white font-bold py-2 px-3 rounded-xl text-xs sm:text-sm">+ 1 kg (1.000 g)</button>
+                        <button onclick="addSimWeight(500)" class="btn-game bg-amber-400 text-amber-950 font-bold py-2 px-3 rounded-xl text-xs sm:text-sm">+ 500 gram</button>
+                        <button onclick="addSimWeight(250)" class="btn-game bg-orange-400 text-white font-bold py-2 px-3 rounded-xl text-xs sm:text-sm">+ 250 gram</button>
+                        <button onclick="addSimWeight(100)" class="btn-game bg-yellow-400 text-yellow-950 font-bold py-2 px-3 rounded-xl text-xs sm:text-sm">+ 100 gram (1 hg)</button>
+                    </div>
+                </div>
+
+                <!-- Kontrol Mode Panjang -->
+                <div id="controls-sim-panjang" class="hidden space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label for="slider-sim-length" class="text-xs sm:text-sm font-bold text-slate-700">Atur Panjang Balok Kayu 3D (cm):</label>
+                        <span id="slider-length-val" class="font-bold text-indigo-700 text-sm">100 cm (1 m)</span>
+                    </div>
+                    <input type="range" id="slider-sim-length" min="50" max="500" step="25" value="100" oninput="updateSimLength(this.value)" class="w-full accent-indigo-600 cursor-pointer">
+                    <div class="flex justify-between text-[11px] font-bold text-slate-400">
+                        <span>50 cm (0,5 m)</span>
+                        <span>250 cm (2,5 m)</span>
+                        <span>500 cm (5 m)</span>
+                    </div>
+                </div>
+
+                <!-- Tombol Cek Hasil Simulasi 3D -->
+                <div class="mt-4 flex items-center justify-between gap-3 pt-3 border-t border-slate-200">
+                    <p id="sim3d-feedback" class="text-xs sm:text-sm font-bold text-slate-600">Sesuaikan ukuran 3D dengan misi di atas!</p>
+                    <button onclick="checkSim3DMission()" class="btn-game bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap">
+                        <i class="fas fa-check-circle mr-1"></i> Periksa Pengukuran 3D
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PESAN CUSTOM (PENGGANTI ALERT) -->
+    <div id="modal-message" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border-4 border-indigo-300">
+            <div id="msg-icon" class="text-5xl mb-3">📢</div>
+            <h3 id="msg-title" class="text-xl font-bold text-indigo-900 mb-2">Perhatian</h3>
+            <p id="msg-body" class="text-sm text-slate-600 mb-5"></p>
+            <div id="msg-buttons" class="flex justify-center gap-3">
+                <button onclick="closeModal('modal-message')" class="btn-game bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl">Oke</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. BANK SOAL MATEMATIKA KELAS VI SD (SATUAN BERAT & PANJANG)
+           Setiap level memiliki 6 soal: 4 Pilihan Ganda + 2 Drag & Drop Interaktif
+        ========================================================================= */
+        const GAME_LEVELS = {
+            1: {
+                title: "Desa Satuan Berat",
+                badge: "LEVEL 1 • SATUAN BERAT",
+                ladderText: "1 Ton = 1.000 kg | 1 Kuintal = 100 kg\nkg → hg → dag → g → dg → cg → mg\n(Turun ×10, Naik ÷10)",
+                questions: [
+                    {
+                        type: "mc",
+                        icon: "⚖️",
+                        text: "Pak Tani memanen 5 kg apel segar. Jika diubah ke dalam satuan gram, berapa berat apel Pak Tani?",
+                        options: ["50 gram", "500 gram", "5.000 gram", "50.000 gram"],
+                        answer: "5.000 gram",
+                        explanation: "Dari kg ke gram turun 3 tangga (kg → hg → dag → g). Setiap turun 1 tangga dikali 10, jadi 5 × 1.000 = 5.000 gram."
+                    },
+                    {
+                        type: "mc",
+                        icon: "🍚",
+                        text: "Di gudang terdapat 3.000 gram tepung terigu. Berat tepung tersebut sama dengan ... kg.",
+                        options: ["3 kg", "30 kg", "300 kg", "0,3 kg"],
+                        answer: "3 kg",
+                        explanation: "Dari gram ke kg naik 3 tangga (g → dag → hg → kg). Setiap naik 1 tangga dibagi 10, jadi 3.000 ÷ 1.000 = 3 kg."
+                    },
+                    {
+                        type: "dnd",
+                        icon: "🚚",
+                        targetLabel: "2 ton = ... kg",
+                        text: "Sebuah truk mengangkut 2 ton hasil panen jagung. Seret kartu jawaban yang menunjukkan berat jagung dalam satuan kg!",
+                        options: ["200 kg", "2.000 kg", "20 kg", "20.000 kg"],
+                        answer: "2.000 kg",
+                        explanation: "Ingat hubungan satuan berat: 1 ton = 1.000 kg. Maka 2 ton = 2 × 1.000 = 2.000 kg."
+                    },
+                    {
+                        type: "mc",
+                        icon: "🌾",
+                        text: "Koperasi sekolah memiliki persediaan 4 kuintal beras. Berapa kilogram berat beras di koperasi?",
+                        options: ["40 kg", "400 kg", "4.000 kg", "4 kg"],
+                        answer: "400 kg",
+                        explanation: "1 kuintal sama dengan 100 kg. Jadi, 4 kuintal = 4 × 100 kg = 400 kg."
+                    },
+                    {
+                        type: "mc",
+                        icon: "🍓",
+                        text: "Siti menimbang buah stroberi seberat 750 gram. Jika dinyatakan dalam satuan kg, beratnya adalah ...",
+                        options: ["7,5 kg", "0,75 kg", "75 kg", "0,075 kg"],
+                        answer: "0,75 kg",
+                        explanation: "Dari gram ke kg naik 3 tangga (dibagi 1.000). Maka 750 ÷ 1.000 = 0,75 kg."
+                    },
+                    {
+                        type: "dnd",
+                        icon: "💊",
+                        targetLabel: "4.500 mg = ... gram",
+                        text: "Seret kartu jawaban yang tepat untuk melengkapi konversi berikut: 4.500 mg = ... gram",
+                        options: ["45 gram", "4,5 gram", "0,45 gram", "450 gram"],
+                        answer: "4,5 gram",
+                        explanation: "Dari mg ke gram naik 3 tangga (mg → cg → dg → g), sehingga dibagi 1.000. 4.500 ÷ 1.000 = 4,5 gram."
+                    }
+                ]
+            },
+            2: {
+                title: "Kota Satuan Panjang",
+                badge: "LEVEL 2 • SATUAN PANJANG",
+                ladderText: "km → hm → dam → m → dm → cm → mm\n(Turun 1 tangga ×10, Naik 1 tangga ÷10)",
+                questions: [
+                    {
+                        type: "mc",
+                        icon: "🛣️",
+                        text: "Jarak rumah Andi ke sekolah adalah 5 km. Berapa meter jarak yang ditempuh Andi?",
+                        options: ["50 meter", "500 meter", "5.000 meter", "50.000 meter"],
+                        answer: "5.000 meter",
+                        explanation: "Dari km ke meter turun 3 tangga (km → hm → dam → m), sehingga dikali 1.000. 5 × 1.000 = 5.000 meter."
+                    },
+                    {
+                        type: "mc",
+                        icon: "🏃",
+                        text: "Dalam lomba lari maraton, Rina berlari sejauh 3.000 meter. Jarak tersebut sama dengan ... km.",
+                        options: ["3 km", "30 km", "300 km", "0,3 km"],
+                        answer: "3 km",
+                        explanation: "Dari meter ke km naik 3 tangga (dibagi 1.000). Jadi 3.000 ÷ 1.000 = 3 km."
+                    },
+                    {
+                        type: "dnd",
+                        icon: "📏",
+                        targetLabel: "250 cm = ... meter",
+                        text: "Panjang papan tulis di kelas VI adalah 250 cm. Seret jawaban yang setara dalam satuan meter!",
+                        options: ["25 meter", "2,5 meter", "0,25 meter", "250 meter"],
+                        answer: "2,5 meter",
+                        explanation: "Dari cm ke meter naik 2 tangga (cm → dm → m), sehingga dibagi 100. 250 ÷ 100 = 2,5 meter."
+                    },
+                    {
+                        type: "mc",
+                        icon: "🎋",
+                        text: "Panjang sebatang bambu adalah 7 meter. Jika diukur menggunakan penggaris bersatuan cm, panjangnya adalah ...",
+                        options: ["70 cm", "700 cm", "7.000 cm", "0,7 cm"],
+                        answer: "700 cm",
+                        explanation: "Dari meter ke cm turun 2 tangga (m → dm → cm), sehingga dikali 100. 7 × 100 = 700 cm."
+                    },
+                    {
+                        type: "mc",
+                        icon: "✏️",
+                        text: "Sebuah buku gambar memiliki ketebalan 450 mm. Panjang 450 mm sama dengan ... cm.",
+                        options: ["4,5 cm", "45 cm", "4.500 cm", "0,45 cm"],
+                        answer: "45 cm",
+                        explanation: "Dari mm ke cm naik 1 tangga (dibagi 10). Jadi 450 ÷ 10 = 45 cm."
+                    },
+                    {
+                        type: "dnd",
+                        icon: "🌉",
+                        targetLabel: "3,5 hm = ... meter",
+                        text: "Panjang sebuah jembatan kota adalah 3,5 hm. Seret panjang jembatan tersebut dalam satuan meter!",
+                        options: ["35 meter", "350 meter", "3.500 meter", "3,5 meter"],
+                        answer: "350 meter",
+                        explanation: "Dari hm ke meter turun 2 tangga (hm → dam → m), sehingga dikali 100. 3,5 × 100 = 350 meter."
+                    }
+                ]
+            },
+            3: {
+                title: "Pasar Pengukuran",
+                badge: "LEVEL 3 • SIMULASI PASAR",
+                ladderText: "Samakan satuannya terlebih dahulu sebelum menjumlahkan atau mengurangkan!",
+                questions: [
+                    {
+                        type: "mc",
+                        icon: "🛍️",
+                        text: "Di pasar, Ibu membeli 2 kg gula pasir dan 500 gram tepung terigu. Berapa gram total belanjaan Ibu?",
+                        options: ["2.500 gram", "700 gram", "2.050 gram", "502 gram"],
+                        answer: "2.500 gram",
+                        explanation: "Ubah semua ke gram: 2 kg = 2 × 1.000 = 2.000 gram. Lalu jumlahkan: 2.000 gram + 500 gram = 2.500 gram."
+                    },
+                    {
+                        type: "mc",
+                        icon: "🥚",
+                        text: "Ayah membeli 3 kg beras dan 20 hg (ons) telur ayam. Berapa kilogram total berat belanjaan Ayah?",
+                        options: ["5 kg", "23 kg", "32 kg", "50 kg"],
+                        answer: "5 kg",
+                        explanation: "20 hg (ons) ke kg naik 1 tangga (dibagi 10) = 2 kg. Total belanjaan = 3 kg + 2 kg = 5 kg."
+                    },
+                    {
+                        type: "dnd",
+                        icon: "🏪",
+                        targetLabel: "Sisa beras = ... kg",
+                        text: "Pedagang memiliki 5 kuintal beras. Sebanyak 150 kg terjual hari ini. Seret sisa beras pedagang dalam kg!",
+                        options: ["350 kg", "650 kg", "145 kg", "450 kg"],
+                        answer: "350 kg",
+                        explanation: "5 kuintal = 5 × 100 = 500 kg. Sisa beras = 500 kg - 150 kg = 350 kg."
+                    },
+                    {
+                        type: "mc",
+                        icon: "🎀",
+                        text: "Ibu memiliki pita sepanjang 5 meter untuk menghias kado. Pita tersebut digunakan sepanjang 175 cm. Berapa sentimeter sisa pita Ibu?",
+                        options: ["325 cm", "425 cm", "375 cm", "675 cm"],
+                        answer: "325 cm",
+                        explanation: "Ubah 5 meter ke cm: 5 × 100 = 500 cm. Sisa pita = 500 cm - 175 cm = 325 cm."
+                    },
+                    {
+                        type: "mc",
+                        icon: "🍉",
+                        text: "Bibi membeli 1 buah semangka seberat 3,5 kg dan 1 sisir pisang seberat 1.500 gram. Berapa kg total buah Bibi?",
+                        options: ["5 kg", "4 kg", "50 kg", "4,5 kg"],
+                        answer: "5 kg",
+                        explanation: "1.500 gram = 1,5 kg. Total buah Bibi = 3,5 kg + 1,5 kg = 5 kg."
+                    },
+                    {
+                        type: "dnd",
+                        icon: "🧵",
+                        targetLabel: "Total kain = ... meter",
+                        text: "Penjahit membeli 250 cm kain merah dan 1,5 meter kain putih. Seret total panjang kain penjahit dalam satuan meter!",
+                        options: ["4 meter", "251,5 meter", "3,5 meter", "400 meter"],
+                        answer: "4 meter",
+                        explanation: "250 cm = 2,5 meter. Total panjang kain = 2,5 meter + 1,5 meter = 4 meter."
+                    }
+                ]
+            },
+            4: {
+                title: "Tantangan Master Pengukuran",
+                badge: "LEVEL 4 • SOAL HOTS",
+                ladderText: "Baca soal dengan teliti, tuliskan diketahui & ditanya, lalu samakan satuannya!",
+                questions: [
+                    {
+                        type: "mc",
+                        icon: "📦",
+                        text: "Sebuah toko memiliki 2 karung beras. Setiap karung memiliki berat 25 kg. Jika 15 kg beras terjual, berapa kilogram sisa beras di toko tersebut?",
+                        options: ["35 kg", "10 kg", "50 kg", "65 kg"],
+                        answer: "35 kg",
+                        explanation: "Total awal = 2 karung × 25 kg = 50 kg. Setelah terjual 15 kg, sisanya = 50 kg - 15 kg = 35 kg."
+                    },
+                    {
+                        type: "mc",
+                        icon: "🪢",
+                        text: "Sebuah tali panjangnya 12 meter. Tali tersebut dipotong menjadi 4 bagian sama panjang. Berapa sentimeter panjang setiap potongan tali?",
+                        options: ["300 cm", "30 cm", "480 cm", "3 cm"],
+                        answer: "300 cm",
+                        explanation: "Panjang tiap potongan dalam meter = 12 m ÷ 4 = 3 meter. Ubah ke cm: 3 × 100 = 300 cm."
+                    },
+                    {
+                        type: "dnd",
+                        icon: "🍬",
+                        targetLabel: "Jumlah kantong = ...",
+                        text: "Seorang pedagang memiliki 3 kuintal gula. Gula tersebut dikemas dalam kantong masing-masing 2 kg. Seret jumlah kantong yang dapat dibuat!",
+                        options: ["150 kantong", "300 kantong", "60 kantong", "15 kantong"],
+                        answer: "150 kantong",
+                        explanation: "3 kuintal = 3 × 100 = 300 kg. Banyak kantong = 300 kg ÷ 2 kg = 150 kantong."
+                    },
+                    {
+                        type: "mc",
+                        icon: "🚧",
+                        text: "Sebuah jalan desa memiliki panjang 2,5 km. Jalan tersebut sudah diperbaiki sepanjang 1.250 meter. Berapa meter jalan yang belum diperbaiki?",
+                        options: ["1.250 meter", "2.250 meter", "1.750 meter", "125 meter"],
+                        answer: "1.250 meter",
+                        explanation: "2,5 km = 2,5 × 1.000 = 2.500 meter. Jalan yang belum diperbaiki = 2.500 m - 1.250 m = 1.250 meter."
+                    },
+                    {
+                        type: "mc",
+                        icon: "🧁",
+                        text: "Ibu membeli 2,5 kg tepung untuk membuat kue. Kemudian Ibu membeli lagi 750 gram tepung. Berapa gram seluruh tepung yang dibeli Ibu?",
+                        options: ["3.250 gram", "2.750 gram", "3.000 gram", "1.000 gram"],
+                        answer: "3.250 gram",
+                        explanation: "2,5 kg = 2,5 × 1.000 = 2.500 gram. Total tepung = 2.500 gram + 750 gram = 3.250 gram."
+                    },
+                    {
+                        type: "dnd",
+                        icon: "🚛",
+                        targetLabel: "Sisa muatan = ... kuintal",
+                        text: "Truk mengangkut 1,5 ton pupuk. Sebanyak 700 kg diturunkan di toko pertama. Seret sisa pupuk di truk dalam satuan kuintal!",
+                        options: ["8 kuintal", "80 kuintal", "800 kuintal", "22 kuintal"],
+                        answer: "8 kuintal",
+                        explanation: "1,5 ton = 1.500 kg. Sisa pupuk = 1.500 kg - 700 kg = 800 kg. Ubah ke kuintal: 800 ÷ 100 = 8 kuintal."
+                    }
+                ]
+            }
+        };
+
+        /* =========================================================================
+           2. STATE PERMAINAN & PENYIMPANAN SESI
+        ========================================================================= */
+        let gameState = {
+            studentName: "",
+            gender: "boy",
+            soundEnabled: true,
+            currentLevel: 1,
+            currentQuestionIndex: 0,
+            score: 0,
+            streak: 0,
+            lives: 3,
+            correctCount: 0,
+            wrongCount: 0,
+            completedLevels: [],
+            questionAnswered: false,
+            selectedDndValue: null,
+            startTime: null,
+            elapsedSeconds: 0,
+            timerInterval: null,
+            leaderboard: [
+                { name: "Alya Putri", score: 240, predicate: "MASTER PENGUKURAN!" },
+                { name: "Rizky Pratama", score: 210, predicate: "AHLI MATEMATIKA!" },
+                { name: "Nadia Safitri", score: 180, predicate: "PETUALANG HEBAT!" }
+            ]
+        };
+
+        /* =========================================================================
+           3. SISTEM AUDIO (WEB AUDIO API + INDONESIAN SPEECH SYNTHESIS)
+        ========================================================================= */
+        const AudioEngine = {
+            ctx: null,
+            bgmInterval: null,
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+            playTone(freq, type, duration, vol = 0.15, delay = 0) {
+                if (!gameState.soundEnabled) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(this.ctx.currentTime + delay);
+                osc.stop(this.ctx.currentTime + delay + duration);
+            },
+            click() {
+                this.playTone(520, 'sine', 0.08, 0.12);
+            },
+            correct() {
+                // Melodi ceria + simulasi tepuk tangan
+                this.playTone(523.25, 'triangle', 0.15, 0.2, 0);
+                this.playTone(659.25, 'triangle', 0.15, 0.2, 0.1);
+                this.playTone(783.99, 'triangle', 0.15, 0.2, 0.2);
+                this.playTone(1046.50, 'triangle', 0.35, 0.25, 0.3);
+                this.applause();
+            },
+            applause() {
+                if (!gameState.soundEnabled) return;
+                this.init();
+                // White noise bursts mensimulasikan tepuk tangan riuh
+                for (let i = 0; i < 8; i++) {
+                    const bufferSize = this.ctx.sampleRate * 0.08;
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let j = 0; j < bufferSize; j++) {
+                        data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (bufferSize * 0.4));
+                    }
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.value = 1200 + Math.random() * 600;
+                    const gain = this.ctx.createGain();
+                    gain.gain.value = 0.15;
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    noise.start(this.ctx.currentTime + i * 0.09);
+                }
+            },
+            wrong() {
+                this.playTone(280, 'sawtooth', 0.2, 0.15, 0);
+                this.playTone(210, 'sawtooth', 0.3, 0.15, 0.18);
+            },
+            levelUp() {
+                const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+                notes.forEach((n, idx) => {
+                    this.playTone(n, 'triangle', 0.18, 0.22, idx * 0.12);
+                });
+            },
+            startBgm() {
+                if (this.bgmInterval) return;
+                const melody = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 392.00];
+                let step = 0;
+                this.bgmInterval = setInterval(() => {
+                    if (gameState.soundEnabled) {
+                        this.playTone(melody[step % melody.length], 'sine', 0.25, 0.03);
+                        step++;
+                    }
+                }, 480);
+            }
+        };
+
+        // Text-to-Speech Bahasa Indonesia
+        function speakIndonesian(text) {
+            if (!gameState.soundEnabled || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'id-ID';
+            utterance.rate = 1.02;
+            utterance.pitch = 1.1;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            if (gameState.soundEnabled) {
+                icon.className = 'fas fa-volume-up';
+                AudioEngine.click();
+            } else {
+                icon.className = 'fas fa-volume-mute';
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            }
+        }
+
+        /* =========================================================================
+           4. ANIMASI KARAKTER KARTUN 3D INTERAKTIF (THREE.JS)
+        ========================================================================= */
+        let scene3D, camera3D, renderer3D, characterGroup3D, isDragging3D = false, prevMouseX = 0;
+
+        function init3DCharacter() {
+            const container = document.getElementById('canvas-3d-container');
+            if (!container || typeof THREE === 'undefined') return;
+
+            scene3D = new THREE.Scene();
+            camera3D = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera3D.position.set(0, 1.3, 4.4);
+
+            renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer3D.setSize(container.clientWidth, container.clientHeight);
+            renderer3D.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer3D.domElement);
+
+            // Pencahayaan Cerah
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+            scene3D.add(ambientLight);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(3, 5, 4);
+            scene3D.add(dirLight);
+
+            buildCharacterMesh('boy');
+
+            // Kontrol putar karakter dengan mouse & sentuhan
+            container.addEventListener('mousedown', (e) => { isDragging3D = true; prevMouseX = e.clientX; });
+            window.addEventListener('mouseup', () => { isDragging3D = false; });
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging3D || !characterGroup3D) return;
+                const deltaX = e.clientX - prevMouseX;
+                characterGroup3D.rotation.y += deltaX * 0.015;
+                prevMouseX = e.clientX;
+            });
+
+            container.addEventListener('touchstart', (e) => { isDragging3D = true; prevMouseX = e.touches[0].clientX; });
+            window.addEventListener('touchend', () => { isDragging3D = false; });
+            window.addEventListener('touchmove', (e) => {
+                if (!isDragging3D || !characterGroup3D) return;
+                const deltaX = e.touches[0].clientX - prevMouseX;
+                characterGroup3D.rotation.y += deltaX * 0.015;
+                prevMouseX = e.touches[0].clientX;
+            });
+
+            window.addEventListener('resize', () => {
+                if (!container || !renderer3D) return;
+                camera3D.aspect = container.clientWidth / container.clientHeight;
+                camera3D.updateProjectionMatrix();
+                renderer3D.setSize(container.clientWidth, container.clientHeight);
+            });
+        }
+
+        function buildCharacterMesh(gender) {
+            if (!scene3D) return;
+            if (characterGroup3D) scene3D.remove(characterGroup3D);
+
+            characterGroup3D = new THREE.Group();
+
+            // Warna tema berdasarkan karakter
+            const shirtColor = gender === 'boy' ? 0x2563eb : 0xec4899;
+            const hatColor = gender === 'boy' ? 0xf59e0b : 0xa855f7;
+
+            // Kepala Kartun Lucu
+            const headGeo = new THREE.SphereGeometry(0.65, 32, 32);
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xffdbac, roughness: 0.4 });
+            const head = new THREE.Mesh(headGeo, skinMat);
+            head.position.y = 1.65;
+            characterGroup3D.add(head);
+
+            // Mata Kiri & Kanan
+            const eyeGeo = new THREE.SphereGeometry(0.09, 16, 16);
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+            const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+            leftEye.position.set(-0.22, 1.72, 0.58);
+            const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+            rightEye.position.set(0.22, 1.72, 0.58);
+            characterGroup3D.add(leftEye, rightEye);
+
+            // Topi Petualang
+            const hatBrim = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.85, 0.85, 0.08, 32),
+                new THREE.MeshStandardMaterial({ color: hatColor })
+            );
+            hatBrim.position.y = 2.15;
+            const hatTop = new THREE.Mesh(
+                new THREE.SphereGeometry(0.55, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+                new THREE.MeshStandardMaterial({ color: hatColor })
+            );
+            hatTop.position.y = 2.15;
+            characterGroup3D.add(hatBrim, hatTop);
+
+            // Badan / Seragam Petualang
+            const bodyGeo = new THREE.CylinderGeometry(0.45, 0.58, 0.95, 24);
+            const bodyMat = new THREE.MeshStandardMaterial({ color: shirtColor });
+            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.position.y = 0.65;
+            characterGroup3D.add(body);
+
+            // Penggaris Kuning di Tangan Kanan (Ikon Pengukuran)
+            const ruler = new THREE.Mesh(
+                new THREE.BoxGeometry(0.18, 1.1, 0.06),
+                new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+            );
+            ruler.position.set(0.75, 0.95, 0.25);
+            ruler.rotation.z = -0.25;
+            characterGroup3D.add(ruler);
+
+            // Alas Rumput Melayang
+            const base = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.1, 1.0, 0.2, 32),
+                new THREE.MeshStandardMaterial({ color: 0x22c55e })
+            );
+            base.position.y = 0.05;
+            characterGroup3D.add(base);
+
+            scene3D.add(characterGroup3D);
+        }
+
+        function animate3DLoop() {
+            requestAnimationFrame(animate3DLoop);
+            if (characterGroup3D && !isDragging3D) {
+                characterGroup3D.rotation.y += 0.01;
+                characterGroup3D.position.y = Math.sin(Date.now() * 0.003) * 0.08;
+            }
+            if (renderer3D && scene3D && camera3D) {
+                renderer3D.render(scene3D, camera3D);
+            }
+        }
+
+        /* =========================================================================
+           5. NAVIGASI, IDENTITAS & KONTROL MODAL
+        ========================================================================= */
+        function openModal(id) {
+            AudioEngine.click();
+            document.getElementById(id).classList.remove('hidden');
+            if (id === 'modal-leaderboard') renderLeaderboard();
+            if (id === 'modal-simulasi-3d') {
+                setTimeout(() => {
+                    initSim3D();
+                }, 50);
+            }
+        }
+
+        function closeModal(id) {
+            AudioEngine.click();
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function showCustomAlert(title, body, icon = "📢", buttonsHtml = null) {
+            document.getElementById('msg-title').textContent = title;
+            document.getElementById('msg-body').textContent = body;
+            document.getElementById('msg-icon').textContent = icon;
+            const btnContainer = document.getElementById('msg-buttons');
+            if (buttonsHtml) {
+                btnContainer.innerHTML = buttonsHtml;
+            } else {
+                btnContainer.innerHTML = `<button onclick="closeModal('modal-message')" class="btn-game bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl">Oke, Siap!</button>`;
+            }
+            openModal('modal-message');
+        }
+
+        function selectGender(gender) {
+            AudioEngine.click();
+            gameState.gender = gender;
+            const btnBoy = document.getElementById('btn-gender-boy');
+            const btnGirl = document.getElementById('btn-gender-girl');
+            if (gender === 'boy') {
+                btnBoy.className = "p-3 rounded-2xl border-4 border-indigo-500 bg-indigo-50 flex flex-col items-center gap-1 transition-all";
+                btnGirl.className = "p-3 rounded-2xl border-4 border-slate-200 bg-white flex flex-col items-center gap-1 transition-all";
+            } else {
+                btnGirl.className = "p-3 rounded-2xl border-4 border-pink-500 bg-pink-50 flex flex-col items-center gap-1 transition-all";
+                btnBoy.className = "p-3 rounded-2xl border-4 border-slate-200 bg-white flex flex-col items-center gap-1 transition-all";
+            }
+            buildCharacterMesh(gender);
+        }
+
+        function saveIdentity() {
+            const nameInput = document.getElementById('input-student-name').value.trim();
+            const errEl = document.getElementById('identitas-error');
+            if (!nameInput) {
+                errEl.classList.remove('hidden');
+                return;
+            }
+            errEl.classList.add('hidden');
+            gameState.studentName = nameInput;
+
+            // Update UI Identitas
+            document.getElementById('display-student-name').textContent = gameState.studentName;
+            document.getElementById('display-student-gender').textContent =
+                gameState.gender === 'boy' ? 'Petualang Laki-laki • Kelas VI SD' : 'Petualang Perempuan • Kelas VI SD';
+            document.getElementById('avatar-badge').textContent = gameState.gender === 'boy' ? '👦' : '👧';
+
+            closeModal('modal-identitas');
+            AudioEngine.correct();
+
+            // Sapaan suara sesuai ketentuan
+            const greeting = `Halo, ${gameState.studentName}! Selamat datang di Petualangan Matematika! Bersiaplah menjadi juara pengukuran!`;
+            speakIndonesian(greeting);
+            showCustomAlert("Selamat Datang!", greeting, gameState.gender === 'boy' ? '👦' : '👧');
+        }
+
+        function startAdventure() {
+            AudioEngine.click();
+            AudioEngine.startBgm();
+            if (!gameState.studentName) {
+                openModal('modal-identitas');
+                return;
+            }
+            startTimer();
+            switchScreen('screen-map');
+            document.getElementById('map-player-name').textContent = gameState.studentName;
+            document.getElementById('game-hud').classList.remove('hidden');
+            document.getElementById('btn-home-nav').classList.remove('hidden');
+        }
+
+        function switchScreen(screenId) {
+            ['screen-home', 'screen-map', 'screen-play', 'screen-result'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function confirmReturnHome() {
+            showCustomAlert(
+                "Kembali ke Menu Utama?",
+                "Progres petualanganmu di sesi ini tetap tersimpan. Ingin kembali ke halaman pembuka?",
+                "🏠",
+                `<button onclick="closeModal('modal-message')" class="btn-game bg-slate-300 text-slate-800 font-bold px-4 py-2 rounded-xl">Batal</button>
+                 <button onclick="closeModal('modal-message'); goHome();" class="btn-game bg-indigo-600 text-white font-bold px-5 py-2 rounded-xl">Ya, Ke Menu</button>`
+            );
+        }
+
+        function goHome() {
+            switchScreen('screen-home');
+        }
+
+        function backToMap() {
+            AudioEngine.click();
+            updateMapBadges();
+            switchScreen('screen-map');
+        }
+
+        function updateMapBadges() {
+            [1, 2, 3, 4].forEach(lvl => {
+                const badge = document.getElementById(`badge-lvl-${lvl}`);
+                if (gameState.completedLevels.includes(lvl)) {
+                    badge.innerHTML = `<i class="fas fa-check-circle text-emerald-600 mr-1"></i> Selesai!`;
+                    badge.className = "bg-emerald-100 text-emerald-800 font-bold text-xs px-3 py-1 rounded-full border border-emerald-400";
+                }
+            });
+        }
+
+        /* =========================================================================
+           6. LOGIKA TIMER & HUD
+        ========================================================================= */
+        function startTimer() {
+            if (gameState.timerInterval) return;
+            gameState.timerInterval = setInterval(() => {
+                gameState.elapsedSeconds++;
+                document.getElementById('hud-timer').textContent = formatTime(gameState.elapsedSeconds);
+            }, 1000);
+        }
+
+        function formatTime(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-score').textContent = gameState.score;
+            document.getElementById('hud-streak').textContent = gameState.streak;
+            document.getElementById('hud-lives').textContent = "❤️".repeat(Math.max(0, gameState.lives)) + "🖤".repeat(Math.max(0, 3 - gameState.lives));
+        }
+
+        /* =========================================================================
+           7. LOGIKA PERMAINAN PER LEVEL (PILIHAN GANDA & DRAG-AND-DROP)
+        ========================================================================= */
+        function selectLevel(levelNum) {
+            AudioEngine.click();
+            gameState.currentLevel = levelNum;
+            gameState.currentQuestionIndex = 0;
+            gameState.lives = 3;
+            updateHUD();
+
+            const lvlData = GAME_LEVELS[levelNum];
+            document.getElementById('play-level-badge').textContent = lvlData.badge;
+            document.getElementById('play-level-title').textContent = lvlData.title;
+            document.getElementById('mini-ladder-content').innerText = lvlData.ladderText;
+
+            switchScreen('screen-play');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const lvlData = GAME_LEVELS[gameState.currentLevel];
+            const q = lvlData.questions[gameState.currentQuestionIndex];
+            const totalQ = lvlData.questions.length;
+
+            gameState.questionAnswered = false;
+            gameState.selectedDndValue = null;
+
+            // Update Progress & Label
+            const pct = ((gameState.currentQuestionIndex + 1) / totalQ) * 100;
+            document.getElementById('question-progress-bar').style.width = `${pct}%`;
+            document.getElementById('question-number-label').textContent = `SOAL ${gameState.currentQuestionIndex + 1} DARI ${totalQ}`;
+            document.getElementById('question-icon').textContent = q.icon;
+            document.getElementById('question-text').textContent = q.text;
+
+            // Reset Karakter Reaktif
+            document.getElementById('reaction-emoji').textContent = gameState.gender === 'boy' ? '👦🔎' : '👧🔎';
+            document.getElementById('reaction-speech').textContent = `"Ayo hitung dengan teliti, ${gameState.studentName}! Kamu pasti bisa!"`;
+
+            // Sembunyikan kotak pembahasan
+            document.getElementById('feedback-box').classList.add('hidden');
+
+            const mcContainer = document.getElementById('mc-options-container');
+            const dndContainer = document.getElementById('dnd-container');
+
+            if (q.type === 'mc') {
+                document.getElementById('question-type-badge').textContent = "Pilihan Ganda";
+                mcContainer.classList.remove('hidden');
+                dndContainer.classList.add('hidden');
+                renderMultipleChoice(q);
+            } else {
+                document.getElementById('question-type-badge').textContent = "Drag & Drop Interaktif";
+                mcContainer.classList.add('hidden');
+                dndContainer.classList.remove('hidden');
+                renderDragAndDrop(q);
+            }
+        }
+
+        function renderMultipleChoice(q) {
+            const container = document.getElementById('mc-options-container');
+            container.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-game bg-white hover:bg-indigo-50 border-3 border-slate-200 hover:border-indigo-400 rounded-2xl p-4 text-left font-bold text-slate-800 flex items-center gap-3 text-sm sm:text-base transition-all";
+                btn.innerHTML = `
+                    <span class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-extrabold shrink-0">${letters[idx]}</span>
+                    <span>${opt}</span>
+                `;
+                btn.onclick = () => checkAnswer(opt, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function renderDragAndDrop(q) {
+            const pool = document.getElementById('dnd-items-pool');
+            const dropSlot = document.getElementById('dnd-dropped-slot');
+            const dropLabel = document.getElementById('dnd-drop-label');
+            const dropZone = document.getElementById('dnd-dropzone');
+            const submitBtn = document.getElementById('btn-submit-dnd');
+
+            pool.innerHTML = '';
+            dropSlot.innerHTML = '';
+            dropLabel.textContent = q.targetLabel || "Lepaskan Jawabanmu di Sini";
+            submitBtn.disabled = true;
+
+            q.options.forEach(opt => {
+                const card = document.createElement('div');
+                card.className = "draggable-item bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 rounded-xl p-3 text-center font-bold text-amber-950 text-sm shadow-sm";
+                card.textContent = opt;
+                card.draggable = true;
+
+                // Drag Events (Desktop)
+                card.addEventListener('dragstart', (e) => {
+                    if (gameState.questionAnswered) return;
+                    e.dataTransfer.setData('text/plain', opt);
+                });
+
+                // Tap/Click fallback (Mobile & Tablet)
+                card.addEventListener('click', () => {
+                    if (gameState.questionAnswered) return;
+                    AudioEngine.click();
+                    placeDndOption(opt);
+                });
+
+                pool.appendChild(card);
+            });
+
+            // Dropzone Events
+            dropZone.ondragover = (e) => {
+                e.preventDefault();
+                if (!gameState.questionAnswered) dropZone.classList.add('drag-over');
+            };
+            dropZone.ondragleave = () => dropZone.classList.remove('drag-over');
+            dropZone.ondrop = (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('drag-over');
+                if (gameState.questionAnswered) return;
+                const val = e.dataTransfer.getData('text/plain');
+                if (val) {
+                    AudioEngine.click();
+                    placeDndOption(val);
+                }
+            };
+        }
+
+        function placeDndOption(val) {
+            gameState.selectedDndValue = val;
+            const dropSlot = document.getElementById('dnd-dropped-slot');
+            dropSlot.innerHTML = `
+                <div class="inline-block bg-indigo-600 text-white font-bold px-5 py-2.5 rounded-xl shadow-md text-base">
+                    <i class="fas fa-check-circle mr-1.5"></i> ${val}
+                </div>
+            `;
+            document.getElementById('btn-submit-dnd').disabled = false;
+        }
+
+        function checkDndAnswer() {
+            if (!gameState.selectedDndValue || gameState.questionAnswered) return;
+            checkAnswer(gameState.selectedDndValue, null);
+        }
+
+        function checkAnswer(selectedOption, clickedBtn) {
+            if (gameState.questionAnswered) return;
+            gameState.questionAnswered = true;
+
+            const lvlData = GAME_LEVELS[gameState.currentLevel];
+            const q = lvlData.questions[gameState.currentQuestionIndex];
+            const isCorrect = selectedOption === q.answer;
+
+            // Kunci semua tombol pilihan ganda & sorot jawaban benar/salah
+            const mcButtons = document.querySelectorAll('#mc-options-container button');
+            mcButtons.forEach(btn => {
+                btn.disabled = true;
+                const textSpan = btn.querySelectorAll('span')[1].textContent;
+                if (textSpan === q.answer) {
+                    btn.className = "btn-game bg-emerald-100 border-4 border-emerald-500 rounded-2xl p-4 text-left font-bold text-emerald-900 flex items-center gap-3 text-sm sm:text-base";
+                } else if (btn === clickedBtn && !isCorrect) {
+                    btn.className = "btn-game bg-rose-100 border-4 border-rose-500 rounded-2xl p-4 text-left font-bold text-rose-900 flex items-center gap-3 text-sm sm:text-base";
+                }
+            });
+
+            if (q.type === 'dnd') {
+                document.getElementById('btn-submit-dnd').disabled = true;
+            }
+
+            const feedbackBox = document.getElementById('feedback-box');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackExp = document.getElementById('feedback-explanation');
+
+            feedbackBox.classList.remove('hidden');
+            feedbackExp.textContent = q.explanation;
+
+            if (isCorrect) {
+                AudioEngine.correct();
+                gameState.streak++;
+                const bonus = gameState.streak >= 3 ? 5 : 0;
+                gameState.score += (10 + bonus);
+                gameState.correctCount++;
+
+                confetti({ particleCount: 45, spread: 55, origin: { y: 0.7 } });
+
+                feedbackBox.className = "mt-5 rounded-2xl p-4 sm:p-5 border-2 border-emerald-400 bg-emerald-50 transition-all";
+                feedbackTitle.className = "text-lg sm:text-xl font-bold text-emerald-800 flex items-center gap-2";
+                feedbackTitle.innerHTML = bonus > 0
+                    ? `🌟 Hebat! Jawabanmu benar! (+10 Poin & +${bonus} Bonus Beruntun!)`
+                    : `🌟 Hebat! Jawabanmu benar! (+10 Poin)`;
+
+                document.getElementById('reaction-emoji').textContent = gameState.gender === 'boy' ? '👦🎉' : '👧🎉';
+                document.getElementById('reaction-speech').textContent = `"Luar biasa, ${gameState.studentName}! Jawabanmu tepat sekali!"`;
+            } else {
+                AudioEngine.wrong();
+                gameState.streak = 0;
+                gameState.lives--;
+                gameState.wrongCount++;
+
+                feedbackBox.className = "mt-5 rounded-2xl p-4 sm:p-5 border-2 border-rose-400 bg-rose-50 transition-all";
+                feedbackTitle.className = "text-lg sm:text-xl font-bold text-rose-800 flex items-center gap-2";
+                feedbackTitle.innerHTML = `💪 Ayo coba lagi! Kamu pasti bisa! (Jawaban benar: ${q.answer})`;
+
+                document.getElementById('reaction-emoji').textContent = gameState.gender === 'boy' ? '👦💡' : '👧💡';
+                document.getElementById('reaction-speech').textContent = `"Jangan menyerah ya! Yuk pelajari pembahasannya di bawah ini."`;
+            }
+
+            updateHUD();
+
+            // Ubah teks tombol lanjut jika soal terakhir atau nyawa habis
+            const nextBtn = document.getElementById('btn-next-question');
+            if (gameState.lives <= 0) {
+                nextBtn.innerHTML = `Nyawa Habis - Lihat Hasil <i class="fas fa-flag-checkered ml-1"></i>`;
+            } else if (gameState.currentQuestionIndex + 1 >= lvlData.questions.length) {
+                nextBtn.innerHTML = `Selesaikan Level <i class="fas fa-trophy ml-1"></i>`;
+            } else {
+                nextBtn.innerHTML = `Soal Berikutnya <i class="fas fa-arrow-right ml-1"></i>`;
+            }
+        }
+
+        function speakExplanation() {
+            const expText = document.getElementById('feedback-explanation').textContent;
+            if (expText) {
+                speakIndonesian("Mari kita bahas bersama. " + expText);
+            }
+        }
+
+        function nextQuestion() {
+            AudioEngine.click();
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+            const lvlData = GAME_LEVELS[gameState.currentLevel];
+
+            // Cek jika nyawa habis
+            if (gameState.lives <= 0) {
+                showCustomAlert(
+                    "Kesempatan Level Ini Habis!",
+                    "Jangan berkecil hati! Kamu bisa mengulangi level ini atau mencoba level lainnya.",
+                    "❤️",
+                    `<button onclick="closeModal('modal-message'); selectLevel(${gameState.currentLevel});" class="btn-game bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl">Ulangi Level</button>
+                     <button onclick="closeModal('modal-message'); backToMap();" class="btn-game bg-indigo-600 text-white font-bold px-4 py-2 rounded-xl">Ke Peta</button>`
+                );
+                return;
+            }
+
+            // Lanjut ke soal berikutnya atau selesaikan level
+            if (gameState.currentQuestionIndex + 1 < lvlData.questions.length) {
+                gameState.currentQuestionIndex++;
+                loadQuestion();
+            } else {
+                completeCurrentLevel();
+            }
+        }
+
+        function completeCurrentLevel() {
+            AudioEngine.levelUp();
+            confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
+
+            if (!gameState.completedLevels.includes(gameState.currentLevel)) {
+                gameState.completedLevels.push(gameState.currentLevel);
+            }
+
+            if (gameState.completedLevels.length === 4) {
+                showCustomAlert(
+                    "SELAMAT! SEMUA MISI SELESAI!",
+                    `Hebat sekali ${gameState.studentName}! Kamu telah menaklukkan seluruh 4 level Petualangan Matematika!`,
+                    "🏆",
+                    `<button onclick="closeModal('modal-message'); showFinalReport();" class="btn-game bg-amber-500 text-white font-bold px-6 py-2.5 rounded-xl">Lihat Sertifikat Saya</button>`
+                );
+            } else {
+                showCustomAlert(
+                    `Level ${gameState.currentLevel} Selesai!`,
+                    `Bagus sekali, ${gameState.studentName}! Ayo lanjutkan petualangan ke wilayah berikutnya di peta!`,
+                    "⭐",
+                    `<button onclick="closeModal('modal-message'); backToMap();" class="btn-game bg-emerald-500 text-white font-bold px-6 py-2.5 rounded-xl">Lanjut ke Peta</button>`
+                );
+            }
+        }
+
+        /* =========================================================================
+           8. PAPAN SKOR, RAPOR & SERTIFIKAT DIGITAL
+        ========================================================================= */
+        function getPredicate(percent) {
+            if (percent >= 90) return "MASTER PENGUKURAN!";
+            if (percent >= 80) return "AHLI MATEMATIKA!";
+            if (percent >= 70) return "PETUALANG HEBAT!";
+            return "TERUS BERLATIH!";
+        }
+
+        function showFinalReport() {
+            AudioEngine.click();
+            const totalAnswered = gameState.correctCount + gameState.wrongCount;
+            const percent = totalAnswered > 0 ? Math.round((gameState.correctCount / totalAnswered) * 100) : 0;
+            const predicate = getPredicate(percent);
+
+            document.getElementById('res-score').textContent = gameState.score;
+            document.getElementById('res-correct').textContent = gameState.correctCount;
+            document.getElementById('res-wrong').textContent = gameState.wrongCount;
+            document.getElementById('res-percent').textContent = `${percent}%`;
+            document.getElementById('res-time').textContent = formatTime(gameState.elapsedSeconds);
+
+            document.getElementById('cert-name').textContent = gameState.studentName || "Petualang Hebat";
+            document.getElementById('cert-predicate').textContent = predicate;
+            document.getElementById('cert-levels').textContent = `${gameState.completedLevels.length}/4 Level`;
+            document.getElementById('cert-final-score').textContent = `${gameState.score} Poin`;
+
+            // Simpan ke papan peringkat sesi ini
+            if (gameState.studentName && gameState.score > 0) {
+                const existingIdx = gameState.leaderboard.findIndex(item => item.name === gameState.studentName);
+                if (existingIdx >= 0) {
+                    if (gameState.score > gameState.leaderboard[existingIdx].score) {
+                        gameState.leaderboard[existingIdx].score = gameState.score;
+                        gameState.leaderboard[existingIdx].predicate = predicate;
+                    }
+                } else {
+                    gameState.leaderboard.push({
+                        name: gameState.studentName,
+                        score: gameState.score,
+                        predicate: predicate
+                    });
+                }
+                gameState.leaderboard.sort((a, b) => b.score - a.score);
+            }
+
+            switchScreen('screen-result');
+            if (percent >= 70) {
+                confetti({ particleCount: 100, spread: 90, origin: { y: 0.6 } });
+            }
+        }
+
+        function renderLeaderboard() {
+            const listEl = document.getElementById('leaderboard-list');
+            listEl.innerHTML = '';
+            gameState.leaderboard.forEach((entry, index) => {
+                const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
+                const row = document.createElement('div');
+                row.className = "flex items-center justify-between bg-amber-50/70 border border-amber-200 px-4 py-2.5 rounded-2xl";
+                row.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-xl font-bold">${medal}</span>
+                        <div>
+                            <p class="font-bold text-slate-800 text-sm">${entry.name}</p>
+                            <p class="text-[11px] font-bold text-amber-700">${entry.predicate}</p>
+                        </div>
+                    </div>
+                    <span class="font-extrabold text-indigo-700 text-sm">${entry.score} Poin</span>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        function resetAndReplay() {
+            AudioEngine.click();
+            gameState.score = 0;
+            gameState.streak = 0;
+            gameState.lives = 3;
+            gameState.correctCount = 0;
+            gameState.wrongCount = 0;
+            gameState.completedLevels = [];
+            gameState.elapsedSeconds = 0;
+            updateHUD();
+            updateMapBadges();
+            backToMap();
+        }
+
+        /* =========================================================================
+           11. MINI GAME SIMULASI 3D PENGUKURAN BERAT & PANJANG (THREE.JS)
+        ========================================================================= */
+        let sim3D = {
+            initialized: false,
+            scene: null,
+            camera: null,
+            renderer: null,
+            mode: 'berat', // 'berat' atau 'panjang'
+            targetGrams: 1500,
+            currentGrams: 0,
+            targetCm: 250,
+            currentCm: 100,
+            missionCompleted: false,
+            balanceBeam: null,
+            leftPanGroup: null,
+            rightPanGroup: null,
+            measureBlock: null,
+            isDragging: false,
+            prevX: 0,
+            rotY: 0
+        };
+
+        function initSim3D() {
+            const wrapper = document.getElementById('sim3d-canvas-wrapper');
+            if (!wrapper || typeof THREE === 'undefined') return;
+
+            if (!sim3D.initialized) {
+                sim3D.scene = new THREE.Scene();
+                sim3D.camera = new THREE.PerspectiveCamera(45, wrapper.clientWidth / wrapper.clientHeight, 0.1, 100);
+                sim3D.camera.position.set(0, 2.6, 6.2);
+                sim3D.camera.lookAt(0, 0.8, 0);
+
+                sim3D.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                sim3D.renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
+                sim3D.renderer.setPixelRatio(window.devicePixelRatio);
+                wrapper.appendChild(sim3D.renderer.domElement);
+
+                const amb = new THREE.AmbientLight(0xffffff, 0.85);
+                const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+                dir.position.set(4, 7, 5);
+                sim3D.scene.add(amb, dir);
+
+                // Kontrol rotasi kamera 3D dengan sentuhan & mouse
+                wrapper.addEventListener('mousedown', (e) => { sim3D.isDragging = true; sim3D.prevX = e.clientX; });
+                window.addEventListener('mouseup', () => { sim3D.isDragging = false; });
+                window.addEventListener('mousemove', (e) => {
+                    if (!sim3D.isDragging) return;
+                    sim3D.rotY += (e.clientX - sim3D.prevX) * 0.012;
+                    sim3D.prevX = e.clientX;
+                });
+                wrapper.addEventListener('touchstart', (e) => { sim3D.isDragging = true; sim3D.prevX = e.touches[0].clientX; });
+                window.addEventListener('touchend', () => { sim3D.isDragging = false; });
+                window.addEventListener('touchmove', (e) => {
+                    if (!sim3D.isDragging) return;
+                    sim3D.rotY += (e.touches[0].clientX - sim3D.prevX) * 0.012;
+                    sim3D.prevX = e.touches[0].clientX;
+                });
+
+                sim3D.initialized = true;
+                generateSim3DMission();
+                animateSim3D();
+            } else {
+                sim3D.camera.aspect = wrapper.clientWidth / wrapper.clientHeight;
+                sim3D.camera.updateProjectionMatrix();
+                sim3D.renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
+            }
+        }
+
+        function switchSim3DMode(mode) {
+            AudioEngine.click();
+            sim3D.mode = mode;
+            const tabBerat = document.getElementById('tab-sim-berat');
+            const tabPanjang = document.getElementById('tab-sim-panjang');
+            const ctrlBerat = document.getElementById('controls-sim-berat');
+            const ctrlPanjang = document.getElementById('controls-sim-panjang');
+
+            if (mode === 'berat') {
+                tabBerat.className = "btn-game bg-amber-500 text-white px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold";
+                tabPanjang.className = "btn-game bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold";
+                ctrlBerat.classList.remove('hidden');
+                ctrlPanjang.classList.add('hidden');
+            } else {
+                tabPanjang.className = "btn-game bg-sky-500 text-white px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold";
+                tabBerat.className = "btn-game bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold";
+                ctrlPanjang.classList.remove('hidden');
+                ctrlBerat.classList.add('hidden');
+            }
+            generateSim3DMission();
+        }
+
+        function generateSim3DMission() {
+            sim3D.missionCompleted = false;
+            document.getElementById('sim3d-feedback').textContent = "Sesuaikan ukuran 3D dengan misi di atas!";
+            document.getElementById('sim3d-feedback').className = "text-xs sm:text-sm font-bold text-slate-600";
+
+            if (sim3D.mode === 'berat') {
+                const missions = [
+                    { grams: 1500, label: "Seimbangkan paket 1,5 kg di kiri dengan menambahkan anak timbangan (gram) di kanan!" },
+                    { grams: 2250, label: "Seimbangkan karung 2 kg + 250 gram di kiri menggunakan anak timbangan!" },
+                    { grams: 1850, label: "Seimbangkan buah 18,5 hg (ons) di kiri dengan anak timbangan di kanan!" },
+                    { grams: 3000, label: "Seimbangkan beras 3 kg di kiri dengan anak timbangan di kanan!" }
+                ];
+                const pick = missions[Math.floor(Math.random() * missions.length)];
+                sim3D.targetGrams = pick.grams;
+                sim3D.currentGrams = 0;
+                document.getElementById('sim3d-mission-text').textContent = pick.label;
+                buildSimWeightScene();
+                updateSimWeightVisuals();
+            } else {
+                const missions = [
+                    { cm: 250, label: "Ubah panjang balok kayu 3D menjadi tepat 2,5 meter (dalam cm)!" },
+                    { cm: 350, label: "Ubah panjang balok kayu 3D menjadi tepat 35 dm (dalam cm)!" },
+                    { cm: 175, label: "Ubah panjang balok kayu 3D menjadi tepat 1,75 meter (dalam cm)!" },
+                    { cm: 400, label: "Ubah panjang balok kayu 3D menjadi tepat 4 meter (dalam cm)!" }
+                ];
+                const pick = missions[Math.floor(Math.random() * missions.length)];
+                sim3D.targetCm = pick.cm;
+                sim3D.currentCm = 100;
+                document.getElementById('slider-sim-length').value = 100;
+                document.getElementById('sim3d-mission-text').textContent = pick.label;
+                buildSimLengthScene();
+                updateSimLength(100);
+            }
+        }
+
+        function clearSimScene() {
+            if (!sim3D.scene) return;
+            for (let i = sim3D.scene.children.length - 1; i >= 0; i--) {
+                const obj = sim3D.scene.children[i];
+                if (obj.type === 'Group' || obj.type === 'Mesh') {
+                    sim3D.scene.remove(obj);
+                }
+            }
+        }
+
+        function buildSimWeightScene() {
+            clearSimScene();
+            const root = new THREE.Group();
+            root.name = "simRoot";
+
+            // Meja & Tiang Timbangan
+            const base = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.25, 1.6), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+            base.position.y = 0;
+            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 2.1, 20), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+            pillar.position.y = 1.05;
+            root.add(base, pillar);
+
+            // Lengan Timbangan (Beam)
+            sim3D.balanceBeam = new THREE.Group();
+            sim3D.balanceBeam.position.y = 2.05;
+
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 0.18), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+            sim3D.balanceBeam.add(bar);
+
+            // Piringan Kiri (Beban Target)
+            sim3D.leftPanGroup = new THREE.Group();
+            sim3D.leftPanGroup.position.set(-1.5, -0.35, 0);
+            const panL = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.5, 0.1, 24), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+            const boxTarget = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 0.75), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+            boxTarget.position.y = 0.38;
+            sim3D.leftPanGroup.add(panL, boxTarget);
+
+            // Piringan Kanan (Anak Timbangan Siswa)
+            sim3D.rightPanGroup = new THREE.Group();
+            sim3D.rightPanGroup.position.set(1.5, -0.35, 0);
+            const panR = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.5, 0.1, 24), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+            sim3D.rightPanGroup.add(panR);
+
+            sim3D.balanceBeam.add(sim3D.leftPanGroup, sim3D.rightPanGroup);
+            root.add(sim3D.balanceBeam);
+            sim3D.scene.add(root);
+        }
+
+        function addSimWeight(grams) {
+            if (sim3D.mode !== 'berat') return;
+            AudioEngine.click();
+            sim3D.currentGrams += grams;
+            updateSimWeightVisuals();
+        }
+
+        function resetSim3DValues() {
+            AudioEngine.click();
+            sim3D.currentGrams = 0;
+            updateSimWeightVisuals();
+        }
+
+        function updateSimWeightVisuals() {
+            if (!sim3D.rightPanGroup || !sim3D.balanceBeam) return;
+            // Hapus pemberat lama kecuali piringan dasar (index 0)
+            while (sim3D.rightPanGroup.children.length > 1) {
+                sim3D.rightPanGroup.remove(sim3D.rightPanGroup.children[1]);
+            }
+
+            // Tambahkan tumpukan silinder pemberat 3D sesuai berat
+            const stackCount = Math.min(8, Math.ceil(sim3D.currentGrams / 250));
+            for (let i = 0; i < stackCount; i++) {
+                const weightCyl = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.32, 0.35, 0.16, 20),
+                    new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0x10b981 : 0x059669 })
+                );
+                weightCyl.position.y = 0.12 + i * 0.17;
+                sim3D.rightPanGroup.add(weightCyl);
+            }
+
+            // Hitung kemiringan lengan timbangan
+            const diff = sim3D.targetGrams - sim3D.currentGrams;
+            const maxTilt = 0.32;
+            const tilt = Math.max(-maxTilt, Math.min(maxTilt, (diff / 1500) * maxTilt));
+            sim3D.balanceBeam.rotation.z = tilt;
+
+            document.getElementById('sim3d-readout').textContent = `Piringan Kanan: ${sim3D.currentGrams.toLocaleString('id-ID')} gram (${sim3D.currentGrams / 1000} kg)`;
+        }
+
+        function buildSimLengthScene() {
+            clearSimScene();
+            const root = new THREE.Group();
+            root.name = "simRoot";
+
+            // Penggaris Raksasa 3D (0 - 500 cm)
+            const rulerBase = new THREE.Mesh(
+                new THREE.BoxGeometry(5.2, 0.15, 0.9),
+                new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+            );
+            rulerBase.position.y = 0.3;
+            root.add(rulerBase);
+
+            // Garis skala tiap 50 cm
+            for (let cm = 0; cm <= 500; cm += 50) {
+                const xPos = -2.5 + (cm / 500) * 5.0;
+                const tick = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.03, 0.18, 0.35),
+                    new THREE.MeshBasicMaterial({ color: 0x1e293b })
+                );
+                tick.position.set(xPos, 0.32, 0.25);
+                root.add(tick);
+            }
+
+            // Balok Kayu 3D yang bisa dipanjangkan/dipendekkan
+            sim3D.measureBlock = new THREE.Mesh(
+                new THREE.BoxGeometry(1, 0.45, 0.45),
+                new THREE.MeshStandardMaterial({ color: 0x3b82f6 })
+            );
+            sim3D.measureBlock.position.set(-2.0, 0.62, -0.1);
+            root.add(sim3D.measureBlock);
+
+            sim3D.scene.add(root);
+        }
+
+        function updateSimLength(cmVal) {
+            sim3D.currentCm = parseInt(cmVal, 10);
+            document.getElementById('slider-length-val').textContent = `${sim3D.currentCm} cm (${sim3D.currentCm / 100} m)`;
+            document.getElementById('sim3d-readout').textContent = `Panjang Balok: ${sim3D.currentCm} cm (${sim3D.currentCm / 100} meter)`;
+
+            if (sim3D.measureBlock) {
+                const worldLen = (sim3D.currentCm / 500) * 5.0;
+                sim3D.measureBlock.scale.x = worldLen;
+                sim3D.measureBlock.position.x = -2.5 + worldLen / 2;
+            }
+        }
+
+        function checkSim3DMission() {
+            const fb = document.getElementById('sim3d-feedback');
+            const isMatch = sim3D.mode === 'berat'
+                ? sim3D.currentGrams === sim3D.targetGrams
+                : sim3D.currentCm === sim3D.targetCm;
+
+            if (isMatch) {
+                AudioEngine.correct();
+                confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+                fb.className = "text-xs sm:text-sm font-bold text-emerald-700";
+                if (!sim3D.missionCompleted) {
+                    sim3D.missionCompleted = true;
+                    gameState.score += 15;
+                    updateHUD();
+                    fb.textContent = "🎉 Tepat sekali! Pengukuran 3D seimbang & akurat (+15 Poin)!";
+                } else {
+                    fb.textContent = "🎉 Hebat! Pengukuran 3D sudah tepat!";
+                }
+                speakIndonesian("Hebat! Pengukuran tiga dimensimu tepat sekali!");
+            } else {
+                AudioEngine.wrong();
+                fb.className = "text-xs sm:text-sm font-bold text-rose-600";
+                fb.textContent = "❌ Belum tepat! Periksa kembali konversi satuannya lalu coba lagi.";
+            }
+        }
+
+        function animateSim3D() {
+            requestAnimationFrame(animateSim3D);
+            if (sim3D.scene && sim3D.camera && sim3D.renderer) {
+                const root = sim3D.scene.getObjectByName("simRoot");
+                if (root) {
+                    root.rotation.y = sim3D.rotY;
+                }
+                sim3D.renderer.render(sim3D.scene, sim3D.camera);
+            }
+        }
+
+        /* =========================================================================
+           12. INISIALISASI SAAT HALAMAN DIMUAT
+        ========================================================================= */
+        window.onload = function () {
+            init3DCharacter();
+            animate3DLoop();
+        };
+    </script>
+</body>
+</html>
